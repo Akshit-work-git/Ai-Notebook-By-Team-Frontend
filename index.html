@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Notebook - Upload & Analyze</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div>
+            <div class="brand">✨ AI Notebook</div>
+            <div class="team-tag-sidebar">By TEAM FRONTEND</div>
+            <ul class="nav-links">
+                <li class="nav-item active"><a href="#" id="nav-dashboard">Dashboard</a></li>
+                <li class="nav-item"><a href="#" id="nav-my-notes">My Notes</a></li>
+            </ul>
+            <ul class="nav-links" id="notes-list" style="margin-top:1rem; font-size:0.85rem;"></ul>
+        </div>
+        <div style="font-size: 0.8rem; color: #64748b; text-align: center;">v1.0.0</div>
+    </aside>
+    <div class="main-container">
+        <header class="header">
+            <input type="text" style="padding:0.5rem; border:1px solid var(--border-color); background: var(--bg-primary); color: var(--text-main); border-radius:0.5rem; width: 300px;" placeholder="Search notes...">
+            <div class="header-right">
+                <span class="team-badge">🚀 TEAM FRONTEND</span>
+                <div class="user-profile">
+                    <span class="profile-emoji">🎓</span>
+                    <span>CU Student</span>
+                </div>
+            </div>
+        </header>
+        <div class="workspace">
+            <main class="content-area">
+                <div class="upload-zone">
+                    <input type="file" id="file-selector" accept=".txt,.pdf,.docx" style="display: none;">
+                    <h3>📥 Upload Notes</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem; margin-top: 0.5rem;">Drag & drop or click to browse (PDF, TXT, DOCX)</p>
+                </div>
+                <div class="note-viewer">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid var(--border-color); padding-bottom:0.5rem;">
+                        <h2 contenteditable="true" id="note-title" style="border:none; padding:0;">Untitled Note.txt</h2>
+                        <button class="ai-btn" id="save-note-btn" style="width:auto; white-space:nowrap;">💾 Save Note</button>
+                    </div>
+                    <p contenteditable="true" style="margin-top:1rem; color:var(--text-main);">Upload a file to see content here...</p>
+                </div>
+            </main>
+            <section class="ai-panel">
+                <div style="padding:1.5rem; font-weight:bold; border-bottom:1px solid #e2e8f0;">🤖 AI Studio</div>
+                <div class="ai-features">
+                    <button class="ai-btn">✨ Generate Summary</button>
+                    <button class="ai-btn">💡 Extract Flashcards</button>
+                </div>
+                <div class="ai-chat-box">
+                    <div class="chat-message ai">Hi! Upload a file to get started.</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" class="chat-input" placeholder="Ask AI...">
+                    <button class="send-btn">Ask</button>
+                </div>
+            </section>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
