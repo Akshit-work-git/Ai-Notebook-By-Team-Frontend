@@ -1,212 +1,261 @@
-const BACKEND_URL = 'http://127.0.0.1:3000/api';
+document.addEventListener('DOMContentLoaded', () => {
+    let currentNoteId = null;
 
-const chatInput = document.querySelector('.chat-input');
-const sendBtn = document.querySelector('.send-btn');
-const chatBox = document.querySelector('.ai-chat-box');
-const summaryBtn = document.querySelector('.ai-features .ai-btn:nth-child(1)');
-const flashcardBtn = document.querySelector('.ai-features .ai-btn:nth-child(2)');
-const editorContent = document.querySelector('.note-viewer p');
-const noteTitleEl = document.getElementById('note-title');
-const saveNoteBtn = document.getElementById('save-note-btn');
-const notesListEl = document.getElementById('notes-list');
-let currentNoteId = null;
+    // DOM Elements
+    const fileSelector = document.getElementById('file-selector');
+    const uploadZone = document.getElementById('upload-zone');
+    const noteTitle = document.getElementById('note-title');
+    const noteContent = document.getElementById('note-content');
+    const notesList = document.getElementById('notes-list');
+    const summaryBtn = document.getElementById('summary-btn');
+    const flashcardBtn = document.getElementById('flashcard-btn');
+    const aiOutput = document.getElementById('ai-output');
+    const chatBox = document.getElementById('chat-box');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const deleteNoteBtn = document.getElementById('delete-note-btn');
 
-function getNoteContent() {
-    return editorContent.textContent.trim();
-}
+    // Auth Elements
+    const authOverlay = document.getElementById('auth-overlay');
+    const authForm = document.getElementById('auth-form');
+    const authNameInput = document.getElementById('auth-name');
+    const authEmailInput = document.getElementById('auth-email');
+    const authSubmitBtn = document.getElementById('auth-submit');
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+    const userNameLabel = document.getElementById('user-name-label');
+    const logoutBtn = document.getElementById('logout-btn');
 
-function appendMessage(sender, text) {
-    const msgDiv = document.createElement('div');
-    msgDiv.classList.add('chat-message', sender);
-    msgDiv.textContent = text;
-    chatBox.appendChild(msgDiv);
-    chatBox.scrollTop = chatBox.scrollHeight;
-}
+    let isSignupMode = false;
 
-async function handleChatSubmit() {
-    const message = chatInput.value.trim();
-    if (!message) return;
-
-    appendMessage('user', message);
-    chatInput.value = '';
-
-    try {
-        const response = await fetch(`${BACKEND_URL}/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message, content: getNoteContent() }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Chat request failed.');
-        appendMessage('ai', data.reply || 'No reply received.');
-    } catch (err) {
-        appendMessage('ai', `❌ ${err.message || 'Couldn\'t connect to backend server. Run: node server.mjs'}`);
-    }
-}
-
-summaryBtn.addEventListener('click', async () => {
-    const content = getNoteContent();
-    if (!content || content === 'Upload a file to see content here...') {
-        editorContent.textContent = '⚠️ Upload a note first, then generate a summary.';
-        return;
-    }
-
-    editorContent.textContent = '🔄 Generating summary...';
-    try {
-        const res = await fetch(`${BACKEND_URL}/summary`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Summary request failed.');
-        editorContent.innerHTML = `<strong>${data.summary}</strong>`;
-    } catch (err) {
-        editorContent.textContent = `❌ ${err.message || 'Failed to fetch summary from server.'}`;
-    }
-});
-
-flashcardBtn.addEventListener('click', async () => {
-    const content = getNoteContent();
-    if (!content || content === 'Upload a file to see content here...') {
-        editorContent.textContent = '⚠️ Upload a note first, then extract flashcards.';
-        return;
-    }
-
-    editorContent.textContent = '🔄 Extracting key flashcards...';
-    try {
-        const res = await fetch(`${BACKEND_URL}/flashcards`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Flashcard request failed.');
-
-        let htmlCards = '<h3>💡 Generated Flashcards</h3><br>';
-        data.flashcards.forEach(card => {
-            htmlCards += `<p><strong>Q:</strong> ${card.q}<br><strong>A:</strong> ${card.a}</p><br>`;
-        });
-        editorContent.innerHTML = htmlCards;
-    } catch (err) {
-        editorContent.textContent = `❌ ${err.message || 'Failed to load flashcards.'}`;
-    }
-});
-
-sendBtn.addEventListener('click', handleChatSubmit);
-chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleChatSubmit(); });
-// File Upload Logic
-const uploadZone = document.querySelector('.upload-zone');
-const fileSelector = document.getElementById('file-selector');
-// Trigger hidden file picker when the upload box is clicked
-uploadZone.addEventListener('click', () => {
-    fileSelector.click();
-});
-
-// Handle file selection
-// Handle file selection
-fileSelector.addEventListener('change', (event) => {
-    const selectedFile = event.target.files[0];
-    if (!selectedFile) return;
-
-    // Update the note viewer title with your uploaded file name
-    noteTitleEl.textContent = selectedFile.name;
-    editorContent.textContent = "⌛ Reading file contents...";
-
-    // Read file if it's a plain text file (.txt)
-    if (selectedFile.type === "text/plain" || selectedFile.name.endsWith('.txt')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            // Put the text into your editor workspace dynamically!
-            editorContent.textContent = e.target.result;
-        };
-        reader.readAsText(selectedFile);
+    // Session Check
+    const savedUser = localStorage.getItem('ai_notebook_user');
+    if (savedUser) {
+        userNameLabel.innerText = savedUser;
+        if (authOverlay) authOverlay.hidden = true;
     } else {
-        // Fallback placeholder message for PDFs/Word docs if no parsing backend is added yet
-        editorContent.innerHTML = `⭐ <strong>${selectedFile.name} uploaded successfully!</strong><br><br>Ready for AI Analysis. Click 'Generate Summary' or 'Extract Flashcards' to begin!`;
+        if (authOverlay) authOverlay.hidden = false;
     }
 
-    currentNoteId = null; // uploading a new file starts a fresh (unsaved) note
-});
+    if (tabLogin && tabSignup) {
+        tabLogin.addEventListener('click', () => {
+            isSignupMode = false;
+            tabLogin.classList.add('active');
+            tabSignup.classList.remove('active');
+            authNameInput.hidden = true;
+            authNameInput.removeAttribute('required');
+            authSubmitBtn.innerText = "Login";
+        });
 
-// ---------- Notes: save / list / load ----------
-async function saveCurrentNote() {
-    const title = noteTitleEl.textContent.trim() || 'Untitled Note';
-    const content = editorContent.textContent.trim();
+        tabSignup.addEventListener('click', () => {
+            isSignupMode = true;
+            tabSignup.classList.add('active');
+            tabLogin.classList.remove('active');
+            authNameInput.hidden = false;
+            authNameInput.setAttribute('required', 'true');
+            authSubmitBtn.innerText = "Sign Up";
+        });
+    }
 
-    try {
-        let res;
-        if (currentNoteId) {
-            res = await fetch(`${BACKEND_URL}/notes/${currentNoteId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, content }),
+    if (authForm) {
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = authEmailInput.value.trim();
+            const name = isSignupMode ? authNameInput.value.trim() : email.split('@')[0];
+            if (!email) return;
+
+            localStorage.setItem('ai_notebook_user', name);
+            userNameLabel.innerText = name;
+            authOverlay.hidden = true;
+            authForm.reset();
+        });
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('ai_notebook_user');
+            userNameLabel.innerText = "Guest";
+            authOverlay.hidden = false;
+        });
+    }
+
+    // File Upload Handler
+    if (uploadZone && fileSelector) {
+        uploadZone.addEventListener('click', () => fileSelector.click());
+
+        fileSelector.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            aiOutput.hidden = false;
+            aiOutput.innerText = "⏳ Uploading and extracting text...";
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentNoteId = data.note.id;
+                    noteTitle.innerText = data.note.title;
+                    noteContent.innerText = data.note.content;
+                    aiOutput.hidden = true;
+                    loadNotesList();
+                } else {
+                    alert(data.error || "Upload failed.");
+                    aiOutput.hidden = true;
+                }
+            } catch (err) {
+                console.error('Upload error:', err);
+                aiOutput.innerText = "Error connecting to server for upload.";
+            }
+        });
+    }
+
+    // Load Notes List
+    async function loadNotesList() {
+        try {
+            const res = await fetch('/api/notes');
+            const notes = await res.json();
+            notesList.innerHTML = '';
+
+            notes.forEach(note => {
+                const li = document.createElement('li');
+                li.className = 'nav-item';
+                li.innerHTML = `<a href="#">📄 ${note.title}</a>`;
+                li.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    currentNoteId = note.id;
+                    noteTitle.innerText = note.title;
+                    noteContent.innerText = note.content;
+                    aiOutput.hidden = true;
+                });
+                notesList.appendChild(li);
             });
-        } else {
-            res = await fetch(`${BACKEND_URL}/notes`, {
+        } catch (err) {
+            console.error('Failed to load notes:', err);
+        }
+    }
+
+    // Summary Generator
+    if (summaryBtn) {
+        summaryBtn.addEventListener('click', async () => {
+            const text = noteContent.innerText;
+            if (!text || text.includes("Upload a file")) {
+                alert("Please load or upload a note first!");
+                return;
+            }
+
+            aiOutput.hidden = false;
+            aiOutput.innerText = "⏳ Generating summary...";
+
+            try {
+                const res = await fetch('/api/summarize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await res.json();
+                aiOutput.innerText = data.summary || "No summary returned.";
+            } catch (err) {
+                aiOutput.innerText = "Error generating summary.";
+            }
+        });
+    }
+
+    // Flashcard Extractor
+    if (flashcardBtn) {
+        flashcardBtn.addEventListener('click', async () => {
+            const text = noteContent.innerText;
+            if (!text || text.includes("Upload a file")) {
+                alert("Please load or upload a note first!");
+                return;
+            }
+
+            aiOutput.hidden = false;
+            aiOutput.innerHTML = "⏳ Extracting flashcards...";
+
+            try {
+                const res = await fetch('/api/flashcards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await res.json();
+                
+                aiOutput.innerHTML = '';
+                if (data.flashcards) {
+                    data.flashcards.forEach(fc => {
+                        const card = document.createElement('div');
+                        card.className = 'flashcard';
+                        card.innerHTML = `<strong>Q: ${fc.question}</strong><br>A: ${fc.answer}`;
+                        aiOutput.appendChild(card);
+                    });
+                }
+            } catch (err) {
+                aiOutput.innerText = "Error extracting flashcards.";
+            }
+        });
+    }
+
+    // AI Chatbot Handler
+    async function sendChat() {
+        const query = chatInput.value.trim();
+        if (!query) return;
+
+        chatBox.innerHTML += `<div class="chat-message user">${query}</div>`;
+        chatInput.value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, content }),
+                body: JSON.stringify({ 
+                    prompt: query, 
+                    context: noteContent.innerText 
+                })
             });
+            const data = await res.json();
+            chatBox.innerHTML += `<div class="chat-message ai">${data.reply}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        } catch (err) {
+            chatBox.innerHTML += `<div class="chat-message ai">Error connecting to AI chat.</div>`;
         }
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to save note.');
-
-        currentNoteId = data.note.id;
-        saveNoteBtn.textContent = '✅ Saved';
-        setTimeout(() => (saveNoteBtn.textContent = '💾 Save Note'), 1500);
-        loadNotesList();
-    } catch (err) {
-        saveNoteBtn.textContent = '❌ Save failed';
-        setTimeout(() => (saveNoteBtn.textContent = '💾 Save Note'), 2000);
-        console.error(err);
     }
-}
 
-async function loadNotesList() {
-    try {
-        const res = await fetch(`${BACKEND_URL}/notes`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load notes.');
-
-        notesListEl.innerHTML = '';
-        data.notes.forEach((note) => {
-            const li = document.createElement('li');
-            li.className = 'nav-item';
-            const a = document.createElement('a');
-            a.href = '#';
-            a.textContent = note.title;
-            a.addEventListener('click', (e) => {
-                e.preventDefault();
-                loadNote(note.id);
-            });
-            li.appendChild(a);
-            notesListEl.appendChild(li);
+    if (sendBtn && chatInput) {
+        sendBtn.addEventListener('click', sendChat);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChat();
         });
-    } catch (err) {
-        console.error('Could not load notes list:', err);
     }
-}
 
-async function loadNote(id) {
-    try {
-        const res = await fetch(`${BACKEND_URL}/notes/${id}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load note.');
+    // Delete Note Handler
+    if (deleteNoteBtn) {
+        deleteNoteBtn.addEventListener('click', async () => {
+            if (!currentNoteId) {
+                alert("No note selected to delete.");
+                return;
+            }
 
-        currentNoteId = data.note.id;
-        noteTitleEl.textContent = data.note.title;
-        editorContent.textContent = data.note.content;
-    } catch (err) {
-        console.error(err);
+            try {
+                await fetch(`/api/notes/${currentNoteId}`, { method: 'DELETE' });
+                noteTitle.innerText = "Untitled Note.txt";
+                noteContent.innerText = "Upload a file to see content here...";
+                currentNoteId = null;
+                aiOutput.hidden = true;
+                loadNotesList();
+            } catch (err) {
+                console.error("Delete failed:", err);
+            }
+        });
     }
-}
 
-saveNoteBtn.addEventListener('click', saveCurrentNote);
-document.getElementById('nav-my-notes').addEventListener('click', (e) => {
-    e.preventDefault();
     loadNotesList();
 });
-
-// Load the saved notes list on startup
-loadNotesList();

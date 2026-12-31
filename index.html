@@ -4,59 +4,95 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Notebook - Upload & Analyze</title>
+    <link rel="icon" href="logo_transparent.png" type="image/png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div id="auth-overlay" class="auth-overlay" hidden>
+        <div class="auth-card">
+            <div class="brand" style="justify-content:center; display:flex; align-items:center; margin-bottom:0.5rem;">
+                <img src="logo_transparent.png" alt="AI Notebook" style="height:36px; margin-right:8px;">AI Notebook
+            </div>
+            <p class="auth-subtitle">Sign in to save notes and use AI Studio</p>
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tab-login">Login</button>
+                <button type="button" class="auth-tab" id="tab-signup">Sign up</button>
+            </div>
+            <form id="auth-form">
+                <input type="text" id="auth-name" placeholder="Your name" autocomplete="name" hidden>
+                <input type="email" id="auth-email" placeholder="Email" autocomplete="email" required>
+                <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password" required minlength="6">
+                <p id="auth-error" class="auth-error" hidden></p>
+                <button type="submit" class="send-btn" id="auth-submit" style="width:100%;">Login</button>
+            </form>
+        </div>
+    </div>
+
     <aside class="sidebar">
         <div>
-            <div class="brand">✨ AI Notebook</div>
+            <div class="brand"><img src="logo_transparent.png" alt="AI Notebook" style="height:28px; vertical-align:middle; margin-right:8px;">AI Notebook</div>
             <div class="team-tag-sidebar">By TEAM FRONTEND</div>
             <ul class="nav-links">
                 <li class="nav-item active"><a href="#" id="nav-dashboard">Dashboard</a></li>
                 <li class="nav-item"><a href="#" id="nav-my-notes">My Notes</a></li>
             </ul>
-            <ul class="nav-links" id="notes-list" style="margin-top:1rem; font-size:0.85rem;"></ul>
+            <p class="notes-heading">Saved notes</p>
+            <ul class="nav-links" id="notes-list"></ul>
         </div>
         <div style="font-size: 0.8rem; color: #64748b; text-align: center;">v1.0.0</div>
     </aside>
+
     <div class="main-container">
         <header class="header">
-            <input type="text" style="padding:0.5rem; border:1px solid var(--border-color); background: var(--bg-primary); color: var(--text-main); border-radius:0.5rem; width: 300px;" placeholder="Search notes...">
+            <input type="text" id="search-notes" placeholder="Search notes...">
             <div class="header-right">
                 <span class="team-badge">🚀 TEAM FRONTEND</span>
                 <div class="user-profile">
                     <span class="profile-emoji">🎓</span>
-                    <span>CU Student</span>
+                    <span id="user-name-label">Guest</span>
                 </div>
+                <button type="button" class="logout-btn" id="logout-btn">Log out</button>
             </div>
         </header>
+        
         <div class="workspace">
-            <main class="content-area">
-                <div class="upload-zone">
-                    <input type="file" id="file-selector" accept=".txt,.pdf,.docx" style="display: none;">
+            <main class="content-area" id="dashboard-view">
+                <div class="upload-zone" id="upload-zone">
+                    <input type="file" id="file-selector" accept=".txt,.pdf,.doc,.docx" style="display: none;">
                     <h3>📥 Upload Notes</h3>
-                    <p style="color:var(--text-muted); font-size:0.9rem; margin-top: 0.5rem;">Drag & drop or click to browse (PDF, TXT, DOCX)</p>
+                    <p style="color:var(--text-muted); font-size:0.9rem; margin-top: 0.5rem;">Drag & drop or click (TXT, PDF, DOC, DOCX)</p>
                 </div>
                 <div class="note-viewer">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid var(--border-color); padding-bottom:0.5rem;">
-                        <h2 contenteditable="true" id="note-title" style="border:none; padding:0;">Untitled Note.txt</h2>
-                        <button class="ai-btn" id="save-note-btn" style="width:auto; white-space:nowrap;">💾 Save Note</button>
+                    <div class="note-toolbar">
+                        <h2 contenteditable="true" id="note-title">Untitled Note.txt</h2>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button class="ai-btn" id="delete-note-btn" type="button" title="Delete saved note">🗑️ Delete</button>
+                            <button class="ai-btn" id="save-note-btn" type="button">💾 Save Note</button>
+                        </div>
                     </div>
-                    <p contenteditable="true" style="margin-top:1rem; color:var(--text-main);">Upload a file to see content here...</p>
+                    <div contenteditable="true" id="note-content" class="note-content">Upload a file to see content here...</div>
                 </div>
             </main>
+            
+            <main class="content-area notes-view" id="notes-view" hidden>
+                <h2>My Notes</h2>
+                <p class="muted">Search above or open a note from the sidebar.</p>
+                <div id="notes-grid" class="notes-grid"></div>
+            </main>
+            
             <section class="ai-panel">
-                <div style="padding:1.5rem; font-weight:bold; border-bottom:1px solid #e2e8f0;">🤖 AI Studio</div>
+                <div class="ai-panel-title">🤖 AI Studio</div>
                 <div class="ai-features">
-                    <button class="ai-btn">✨ Generate Summary</button>
-                    <button class="ai-btn">💡 Extract Flashcards</button>
+                    <button class="ai-btn" id="summary-btn" type="button">✨ Generate Summary</button>
+                    <button class="ai-btn" id="flashcard-btn" type="button">💡 Extract Flashcards</button>
                 </div>
-                <div class="ai-chat-box">
-                    <div class="chat-message ai">Hi! Upload a file to get started.</div>
+                <div id="ai-output" class="ai-output" hidden></div>
+                <div class="ai-chat-box" id="chat-box">
+                    <div class="chat-message ai">Hi! Log in, upload a file, then ask about your notes.</div>
                 </div>
                 <div class="chat-input-area">
-                    <input type="text" class="chat-input" placeholder="Ask AI...">
-                    <button class="send-btn">Ask</button>
+                    <input type="text" class="chat-input" id="chat-input" placeholder="Ask AI about this note...">
+                    <button class="send-btn" id="send-btn" type="button">Ask</button>
                 </div>
             </section>
         </div>
